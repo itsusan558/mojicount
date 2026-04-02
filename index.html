@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>もじカウント - 文字数カウンター｜全角半角・SNS対応</title>
+<meta name="description" content="文字数・バイト数・行数を瞬時にカウント。全角/半角を区別。X(Twitter)・note・はてなブログ・Instagramの文字数制限をリアルタイムチェック。ブラウザ完結。">
+<meta property="og:title" content="もじカウント - 全角半角対応の文字数カウンター">
+<meta property="og:description" content="X・note・はてなの文字数制限をリアルタイムチェック。全角/半角を区別してカウント。ブラウザ完結・無料。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>字</text></svg>">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f8f9fb;
+  --card: #ffffff;
+  --input-bg: #f1f3f5;
+  --text: #1a1c23;
+  --text-2: #5f6368;
+  --text-3: #9aa0a6;
+  --accent: #4f46e5;
+  --accent-light: #e0e7ff;
+  --green: #059669;
+  --green-light: #d1fae5;
+  --amber: #d97706;
+  --amber-light: #fef3c7;
+  --red: #dc2626;
+  --red-light: #fee2e2;
+  --border: #e5e7eb;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+  --radius: 12px;
+  --font: -apple-system, 'Segoe UI', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif;
+  --mono: 'SF Mono', 'Consolas', 'Menlo', monospace;
+  --ease: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px 60px;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 32px 0 28px;
+}
+
+.header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.header h1 span { color: var(--accent); }
+
+.header p {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.badge-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.badge-privacy { background: var(--green-light); color: var(--green); }
+.badge-free { background: var(--accent-light); color: var(--accent); }
+
+/* Textarea */
+.editor-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+.editor-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.editor-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--input-bg);
+}
+
+.editor-toolbar .label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.toolbar-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all var(--ease);
+}
+
+.toolbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 16px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.8;
+  resize: vertical;
+  outline: none;
+}
+
+textarea::placeholder { color: var(--text-3); }
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transition: border-color var(--ease);
+}
+
+.stat-card:hover { border-color: var(--accent); }
+
+.stat-num {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.stat-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+  font-family: var(--mono);
+}
+
+/* SNS Section */
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 28px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.sns-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.sns-item {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--ease);
+}
+
+.sns-item:last-child { border-bottom: none; }
+.sns-item:hover { background: var(--input-bg); }
+
+.sns-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.sns-name {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sns-name .platform-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: white;
+  flex-shrink: 0;
+}
+
+.sns-count {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--mono);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sns-status {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.status-ok { background: var(--green-light); color: var(--green); }
+.status-warn { background: var(--amber-light); color: var(--amber); }
+.status-over { background: var(--red-light); color: var(--red); }
+
+.sns-bar {
+  height: 4px;
+  background: var(--input-bg);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.sns-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+/* Detail Table */
+.detail-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.detail-row:last-child { border-bottom: none; }
+.detail-row:hover { background: var(--input-bg); }
+
+.detail-key {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.detail-val {
+  font-weight: 700;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 32px 0 16px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.footer a { color: var(--accent); text-decoration: none; }
+.footer a:hover { text-decoration: underline; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--text);
+  color: white;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+  z-index: 1000;
+  box-shadow: var(--shadow-lg);
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .container { padding: 16px 12px 40px; }
+  .header { padding: 20px 0; }
+  .header h1 { font-size: 22px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-num { font-size: 26px; }
+  textarea { min-height: 160px; font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <h1>もじ<span>カウント</span></h1>
+    <p>全角/半角を区別する文字数カウンター｜SNS文字数制限チェック</p>
+    <div class="badge-row">
+      <span class="badge badge-privacy">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        ブラウザ完結
+      </span>
+      <span class="badge badge-free">無料・登録不要</span>
+    </div>
+  </header>
+
+  <!-- Editor -->
+  <div class="editor-card">
+    <div class="editor-toolbar">
+      <span class="label">テキスト入力</span>
+      <div class="toolbar-actions">
+        <button class="toolbar-btn" onclick="document.getElementById('input').value='';update()">クリア</button>
+        <button class="toolbar-btn" onclick="copyAll()">結果をコピー</button>
+      </div>
+    </div>
+    <textarea id="input" placeholder="ここにテキストを入力またはペースト...&#10;&#10;入力するとリアルタイムでカウントされます。" oninput="update()" autofocus></textarea>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-num" id="s-chars">0</div>
+      <div class="stat-label">文字数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="s-chars-ns">0</div>
+      <div class="stat-label">空白除く</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="s-bytes">0</div>
+      <div class="stat-label">バイト</div>
+      <div class="stat-sub" id="s-bytes-unit">UTF-8</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="s-lines">0</div>
+      <div class="stat-label">行数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="s-full">0</div>
+      <div class="stat-label">全角</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="s-half">0</div>
+      <div class="stat-label">半角</div>
+    </div>
+  </div>
+
+  <!-- SNS Limits -->
+  <div class="section-title">SNS 文字数チェック</div>
+  <div class="sns-card" id="sns-list"></div>
+
+  <!-- Detail -->
+  <div class="section-title">詳細</div>
+  <div class="detail-card" id="detail-list"></div>
+
+  <footer class="footer">
+    もじカウント v1.0.0 — 全てブラウザ内で処理。データは送信されません。<br>
+    <a href="https://jp-tools-1053500313161.asia-northeast1.run.app">JP Tools</a> のツールのひとつです。
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const sns = [
+  { name: 'X (Twitter)', max: 140, color: '#000', icon: '𝕏', note: '日本語1文字=1' },
+  { name: 'note 記事', max: 140000, color: '#41C9B4', icon: 'n', note: 'タイトル含む' },
+  { name: 'はてなブログ', max: 30000, color: '#00A4DE', icon: 'B', note: '1記事' },
+  { name: 'Instagram', max: 2200, color: '#E1306C', icon: 'I', note: 'キャプション' },
+  { name: 'LINE', max: 500, color: '#06C755', icon: 'L', note: 'ステータス' },
+  { name: 'YouTube 概要欄', max: 5000, color: '#FF0000', icon: '▶', note: '' },
+  { name: 'Threads', max: 500, color: '#000', icon: '@', note: '' },
+];
+
+function update() {
+  const text = $('input').value;
+  const chars = [...text].length;
+  const charsNs = [...text.replace(/\s/g, '')].length;
+  const bytes = new Blob([text]).size;
+  const lines = text ? text.split('\n').length : 0;
+  let full = 0, half = 0;
+  for (const ch of text) {
+    ch.charCodeAt(0) > 0xFF ? full++ : half++;
+  }
+
+  $('s-chars').textContent = chars.toLocaleString();
+  $('s-chars-ns').textContent = charsNs.toLocaleString();
+  $('s-bytes').textContent = bytes.toLocaleString();
+  $('s-lines').textContent = lines.toLocaleString();
+  $('s-full').textContent = full.toLocaleString();
+  $('s-half').textContent = half.toLocaleString();
+
+  // SNS
+  $('sns-list').innerHTML = sns.map(s => {
+    const pct = Math.min(100, (chars / s.max) * 100);
+    const over = chars > s.max;
+    const warn = !over && pct > 80;
+    const statusCls = over ? 'status-over' : warn ? 'status-warn' : 'status-ok';
+    const statusText = over ? '超過' : warn ? '残少' : 'OK';
+    const barColor = over ? 'var(--red)' : warn ? 'var(--amber)' : 'var(--accent)';
+    const remaining = s.max - chars;
+    return `<div class="sns-item">
+      <div class="sns-row">
+        <span class="sns-name">
+          <span class="platform-icon" style="background:${s.color}">${s.icon}</span>
+          ${s.name}${s.note ? ` <span style="color:var(--text-3);font-size:11px;font-weight:400">${s.note}</span>` : ''}
+        </span>
+        <span class="sns-count">
+          <span style="color:${over ? 'var(--red)' : 'var(--text)'}">${chars.toLocaleString()}</span>
+          <span style="color:var(--text-3)">/ ${s.max.toLocaleString()}</span>
+          <span class="sns-status ${statusCls}">${statusText}</span>
+        </span>
+      </div>
+      <div class="sns-bar"><div class="sns-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+      ${over ? `<div style="font-size:11px;color:var(--red);margin-top:4px;font-weight:600">${Math.abs(remaining).toLocaleString()}文字 超過しています</div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Detail
+  const paragraphs = text.trim() ? text.trim().split(/\n\s*\n/).length : 0;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const hiragana = (text.match(/[\u3040-\u309F]/g) || []).length;
+  const katakana = (text.match(/[\u30A0-\u30FF]/g) || []).length;
+  const kanji = (text.match(/[\u4E00-\u9FFF]/g) || []).length;
+  const alpha = (text.match(/[a-zA-Zａ-ｚＡ-Ｚ]/g) || []).length;
+  const num = (text.match(/[0-9０-９]/g) || []).length;
+  const sjisBytes = [...text].reduce((a, c) => a + (c.charCodeAt(0) > 0xFF ? 2 : 1), 0);
+  const readTime = Math.max(1, Math.ceil(chars / 500));
+
+  const details = [
+    ['段落数', paragraphs],
+    ['単語数（空白区切り）', words],
+    ['ひらがな', hiragana],
+    ['カタカナ', katakana],
+    ['漢字', kanji],
+    ['英字', alpha],
+    ['数字', num],
+    ['Shift-JIS換算バイト', sjisBytes.toLocaleString()],
+    ['読了時間（目安）', `約${readTime}分`],
+  ];
+
+  $('detail-list').innerHTML = details.map(([k, v]) =>
+    `<div class="detail-row"><span class="detail-key">${k}</span><span class="detail-val">${typeof v === 'number' ? v.toLocaleString() : v}</span></div>`
+  ).join('');
+}
+
+function copyAll() {
+  const text = $('input').value;
+  const chars = [...text].length;
+  const bytes = new Blob([text]).size;
+  const lines = text ? text.split('\n').length : 0;
+  const result = `文字数: ${chars}\nバイト数(UTF-8): ${bytes}\n行数: ${lines}`;
+  navigator.clipboard.writeText(result).then(() => {
+    const t = $('toast');
+    t.textContent = '結果をコピーしました';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  });
+}
+
+// Initialize
+update();
+</script>
+</body>
+</html>
